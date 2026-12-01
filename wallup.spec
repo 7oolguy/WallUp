@@ -8,13 +8,14 @@ EXCLUDES = ["PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.Qt
             "PySide6.QtDataVisualization", "PySide6.QtBluetooth", "PySide6.QtSql", "PySide6.QtTest",
             "tkinter", "matplotlib"]
 
-a = Analysis(["run_wallup.py"], pathex=["."], excludes=EXCLUDES,
+# Icons come from tools/make_icon.py; icon.png is also bundled for the window/taskbar icon.
+a = Analysis(["run_wallup.py"], pathex=["."], excludes=EXCLUDES, datas=[("assets/icon.png", "assets")],
              hiddenimports=["AppKit", "Foundation"] if sys.platform == "darwin" else ["comtypes.client"])
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="WallUp", console=False,
-          argv_emulation=False, target_arch=None)
+          argv_emulation=False, target_arch=None, icon="assets/icon.ico")
 coll = COLLECT(exe, a.binaries, a.datas, name="WallUp")
 
 if sys.platform == "darwin":
-    app = BUNDLE(coll, name="WallUp.app", bundle_identifier="dev.doneforyou.wallup",
+    app = BUNDLE(coll, name="WallUp.app", bundle_identifier="dev.doneforyou.wallup", icon="assets/icon.icns",
                  info_plist={"CFBundleShortVersionString": "0.1.0", "NSHighResolutionCapable": True})
