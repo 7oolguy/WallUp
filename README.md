@@ -14,6 +14,8 @@ Desktop app for macOS and Windows: AI upscale, frame it to your screen, adjust, 
   - **Denoise slider** (photo model): blends the normal and "weak denoise" weights (the official DNI method).
     Low keeps grain and texture, high removes noise and blocks. It starts at a value that matches the
     image's JPEG compression (estimated from its quantization tables): 100% for heavily compressed files.
+  - **Clean JPEG artifacts**: a brightness median and a light colour blur before the AI, so it doesn't sharpen
+    compression specks into fake detail (e.g. around a bright sun). On by itself for heavily compressed JPEGs.
 - **Fit to screen**: your connected displays (detected in physical pixels), 4K, 5K, 1440p, 1080p, ultrawide, phone, or custom.
   - *Fill*: crops to fill; drag the picture to reframe, Zoom slider to crop tighter.
   - *Fit*: shows the whole image on a blurred, darkened fill.
@@ -71,7 +73,11 @@ WALLUP_LIBRARY=/tmp/wl .venv/bin/python tests/ui_smoke.py some.jpg /tmp/shots   
 .venv/bin/pyinstaller --noconfirm wallup.spec   # macOS: dist/WallUp.app · Windows: dist/WallUp/WallUp.exe
 ```
 
-Not signed yet. On macOS, first launch needs right-click, then **Open**.
+Ready-made builds come from [Releases](https://github.com/7oolguy/WallUp/releases): GitHub builds them on every merge into `main`
+(macOS Apple Silicon; Windows is experimental and untested).
+
+Not signed yet. On macOS, open the app once, then go to System Settings → Privacy & Security → **Open Anyway**
+(macOS 15+ removed the right-click → Open shortcut).
 
 ## Status
 
@@ -80,7 +86,9 @@ Not signed yet. On macOS, first launch needs right-click, then **Open**.
 
 ## Contributing
 
-Issues and PRs are welcome, especially Windows testing. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+Issues are welcome, especially Windows testing. PRs go to `develop` and are reviewed by the maintainer; `main` only takes
+release PRs from `develop`, and each merge builds and publishes a release. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 Security problems: see [SECURITY.md](SECURITY.md).
 
 ## License, credits and use

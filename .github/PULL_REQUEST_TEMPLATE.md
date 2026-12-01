@@ -14,6 +14,7 @@
 
 ## Checklist
 
+- [ ] Targets `develop` (not `main`)
 - [ ] One topic, small diff
 - [ ] Conventional Commit title (`feat(...)`, `fix(...)`, `docs: ...`)
 - [ ] README updated if behaviour changed

@@ -1,6 +1,6 @@
 [project]
 name = "wallup"
-version = "0.1.1"
+version = "0.1.2"
 description = "AI upscaling and a small editor for sharp desktop wallpapers"
 license = "MIT"
 readme = "README.md"

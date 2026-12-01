@@ -124,6 +124,19 @@ def needed_scale(w: int, h: int, p: Params) -> float:
     return max(p.width / cw, p.height / ch)
 
 
+def preclean(img: np.ndarray) -> np.ndarray:
+    """Tame heavy JPEG damage before the AI, which would otherwise sharpen it into fake detail.
+
+    A 3x3 median on brightness removes the ringing specks around strong edges (a bright sun
+    behind a dark ridge) while keeping the edge itself; a light blur on colour smooths the
+    blocky half-resolution chroma. Costs a little fine texture, so it only runs when asked.
+    """
+    y, cb, cr = Image.fromarray(img).convert("YCbCr").split()
+    y = y.filter(ImageFilter.MedianFilter(3))
+    cb, cr = (c.filter(ImageFilter.GaussianBlur(1.5)) for c in (cb, cr))
+    return np.asarray(Image.merge("YCbCr", (y, cb, cr)).convert("RGB"))
+
+
 def ai_input(img: np.ndarray, scale: int = 4) -> np.ndarray:
     """Shrink very large sources so the AI result stays under MAX_AI_PIXELS."""
     h, w = img.shape[:2]

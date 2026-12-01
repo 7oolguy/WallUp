@@ -2,6 +2,15 @@
 
 Thanks for helping. Bug reports, Windows testing and small focused PRs are the most useful right now.
 
+## How changes get in
+
+WallUp is maintained by one person ([@7oolguy](https://github.com/7oolguy)), who decides what goes in. That keeps the app small and consistent.
+
+- **Issues** are the main way to contribute: bugs, Windows test reports, ideas. Anyone can open one.
+- **Pull requests** are proposals. Fork the repo, branch from `develop`, and open the PR **against `develop`**. The maintainer reviews it and merges it, changes it, or closes it with a reason.
+- **`develop`** is the default branch, where work lands. Only the maintainer pushes to it.
+- **`main`** is the release branch. It only accepts a PR from `develop` with a new version number, and nobody can push to it directly. Every merge into `main` makes GitHub build the macOS and Windows apps and publish them as a release.
+
 ## Ground rules
 
 - Open an issue before a big change (new feature, new dependency, new model) so we agree on the approach first.
@@ -47,6 +56,7 @@ Point `WALLUP_LIBRARY` at a throwaway folder so tests never touch your real libr
 
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat(editor): ...`, `fix(windows): ...`, `docs: ...`.
 - Fill in the PR template: what changed, how you tested it, and screenshots for UI changes.
+- Target `develop`. PRs against `main` fail the `main-guard` check.
 - CI runs the test suite on macOS and Windows; it must pass before merge.
 
 ## Where help is wanted
