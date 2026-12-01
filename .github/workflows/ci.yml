@@ -28,7 +28,7 @@ jobs:
       - name: Install
         run: python -m pip install -e ".[dev]"
       # Model weights download once per runner from the official Real-ESRGAN release (SHA-256 checked).
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: |
             ~/Library/Application Support/WallUp/models
