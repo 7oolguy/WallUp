@@ -71,7 +71,11 @@ WALLUP_LIBRARY=/tmp/wl .venv/bin/python tests/ui_smoke.py some.jpg /tmp/shots   
 .venv/bin/pyinstaller --noconfirm wallup.spec   # macOS: dist/WallUp.app · Windows: dist/WallUp/WallUp.exe
 ```
 
-Not signed yet. On macOS, first launch needs right-click, then **Open**.
+Ready-made builds come from [Releases](https://github.com/7oolguy/WallUp/releases): GitHub builds them on every merge into `main`
+(macOS Apple Silicon; Windows is experimental and untested).
+
+Not signed yet. On macOS, open the app once, then go to System Settings → Privacy & Security → **Open Anyway**
+(macOS 15+ removed the right-click → Open shortcut).
 
 ## Status
 
@@ -80,7 +84,9 @@ Not signed yet. On macOS, first launch needs right-click, then **Open**.
 
 ## Contributing
 
-Issues and PRs are welcome, especially Windows testing. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+Issues are welcome, especially Windows testing. PRs go to `develop` and are reviewed by the maintainer; `main` only takes
+release PRs from `develop`, and each merge builds and publishes a release. See [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 Security problems: see [SECURITY.md](SECURITY.md).
 
 ## License, credits and use

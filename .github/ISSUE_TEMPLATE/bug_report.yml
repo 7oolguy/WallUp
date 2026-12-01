@@ -31,7 +31,7 @@ body:
     attributes:
       label: WallUp version
       description: Shown in the window title.
-      placeholder: "0.1.1"
+      placeholder: "0.1.2"
   - type: input
     id: screens
     attributes:

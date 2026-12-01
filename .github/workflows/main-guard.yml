@@ -1,0 +1,35 @@
+name: Main guard
+
+# main is the release branch: it only takes PRs from this repo's develop branch, and each
+# merge must carry a new version (the merge publishes a release, see release.yml).
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    name: main-guard  # required status check on main (repo ruleset)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Source must be develop of this repo
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ] || [ "$HEAD_REF" != "develop" ]; then
+            echo "::error::main only accepts PRs from develop (got $HEAD_REPO:$HEAD_REF). Open your PR against develop."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - name: Version must be new
+        run: |
+          V=$(python3 -c "import re; print(re.search(r'__version__ = \"(.+?)\"', open('wallup/__init__.py').read())[1])")
+          if git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null; then
+            echo "::error::v$V is already released. Bump the version in wallup/__init__.py and pyproject.toml."
+            exit 1
+          fi
+          echo "Will release v$V"

@@ -1,0 +1,107 @@
+name: Release
+
+# Every push to main (only possible through a develop -> main PR) builds the app on GitHub
+# and publishes it as release v<version>. macOS is the priority: a failed Windows build
+# doesn't block the release, it just ships without the Windows zip.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      exists: ${{ steps.v.outputs.exists }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          V=$(python3 -c "import re; print(re.search(r'__version__ = \"(.+?)\"', open('wallup/__init__.py').read())[1])")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          git ls-remote --exit-code --tags origin "refs/tags/v$V" >/dev/null && E=true || E=false
+          echo "exists=$E" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest      # Apple Silicon runner
+            asset: macos-arm64
+          - os: windows-latest
+            asset: windows-x64
+    runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
+    env:
+      ZIP: WallUp-${{ needs.version.outputs.version }}-${{ matrix.asset }}.zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[build]"
+      - name: Build
+        run: pyinstaller --noconfirm --clean wallup.spec
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        # ditto keeps the framework symlinks and resource forks that a plain zip breaks.
+        run: ditto -c -k --sequesterRsrc --keepParent dist/WallUp.app "$ZIP"
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: python -c "import shutil, os; shutil.make_archive(os.environ['ZIP'][:-4], 'zip', 'dist', 'WallUp')"
+      - name: Checksum
+        shell: bash
+        run: python -c "import hashlib, os; z = os.environ['ZIP']; open(z + '.sha256', 'w').write(hashlib.sha256(open(z, 'rb').read()).hexdigest() + '  ' + z + '\n')"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: WallUp-*.zip*
+          if-no-files-found: error
+
+  release:
+    needs: [version, build]
+    if: ${{ !cancelled() && needs.version.outputs.exists == 'false' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      V: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish
+        run: |
+          MAC="WallUp-$V-macos-arm64.zip"; WIN="WallUp-$V-windows-x64.zip"
+          test -f "$MAC" || { echo "::error::macOS build missing, not releasing"; exit 1; }
+          {
+            echo "**macOS (Apple Silicon)**: unzip and move \`WallUp.app\` to Applications. It isn't signed yet:"
+            echo "open it once, then System Settings → Privacy & Security → **Open Anyway**."
+            if [ -f "$WIN" ]; then
+              echo
+              echo "**Windows (experimental, untested)**: unzip and run \`WallUp\\WallUp.exe\`. SmartScreen may warn: More info → Run anyway."
+            fi
+            echo
+            echo "The AI models (~5 MB each) download on first use from the official Real-ESRGAN release and are SHA-256 checked."
+            echo
+            echo "SHA-256:"
+            echo '```'
+            cat ./*.sha256
+            echo '```'
+          } > notes.md
+          gh release create "v$V" ./WallUp-*.zip ./WallUp-*.zip.sha256 -R "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "WallUp $V" --notes-file notes.md --generate-notes
