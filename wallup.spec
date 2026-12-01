@@ -2,6 +2,8 @@
 # Model weights are not bundled; the app downloads them on first use (SHA-256 checked).
 import sys
 
+from wallup import __version__  # single source of truth for the bundle version
+
 # Qt modules the app never touches; dropping them saves ~150 MB.
 EXCLUDES = ["PySide6.QtWebEngineCore", "PySide6.QtWebEngineWidgets", "PySide6.QtQml", "PySide6.QtQuick",
             "PySide6.Qt3DCore", "PySide6.QtMultimedia", "PySide6.QtPdf", "PySide6.QtCharts",
@@ -18,4 +20,4 @@ coll = COLLECT(exe, a.binaries, a.datas, name="WallUp")
 
 if sys.platform == "darwin":
     app = BUNDLE(coll, name="WallUp.app", bundle_identifier="dev.doneforyou.wallup", icon="assets/icon.icns",
-                 info_plist={"CFBundleShortVersionString": "0.1.0", "NSHighResolutionCapable": True})
+                 info_plist={"CFBundleShortVersionString": __version__, "CFBundleVersion": __version__, "NSHighResolutionCapable": True})
