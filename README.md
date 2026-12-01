@@ -14,6 +14,8 @@ Desktop app for macOS and Windows: AI upscale, frame it to your screen, adjust, 
   - **Denoise slider** (photo model): blends the normal and "weak denoise" weights (the official DNI method).
     Low keeps grain and texture, high removes noise and blocks. It starts at a value that matches the
     image's JPEG compression (estimated from its quantization tables): 100% for heavily compressed files.
+  - **Clean JPEG artifacts**: a brightness median and a light colour blur before the AI, so it doesn't sharpen
+    compression specks into fake detail (e.g. around a bright sun). On by itself for heavily compressed JPEGs.
 - **Fit to screen**: your connected displays (detected in physical pixels), 4K, 5K, 1440p, 1080p, ultrawide, phone, or custom.
   - *Fill*: crops to fill; drag the picture to reframe, Zoom slider to crop tighter.
   - *Fit*: shows the whole image on a blurred, darkened fill.

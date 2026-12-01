@@ -45,6 +45,11 @@ def jpeg_quality(im: Image.Image) -> int | None:
     return max(1, min(100, round(5000 / scale if scale > 100 else (200 - scale) / 2)))
 
 
+def start_clean(quality: int | None) -> bool:
+    """Whether a new image starts with the JPEG clean-up on (see pipeline.preclean)."""
+    return quality is not None and quality < 60
+
+
 def start_denoise(quality: int | None) -> float:
     """Denoise to start a new image at: heavy JPEG damage needs the full clean-up."""
     if quality is None:

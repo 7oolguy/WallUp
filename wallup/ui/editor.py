@@ -153,6 +153,10 @@ class Editor(QWidget):
         self.denoise.setToolTip("Low keeps texture and grain. High cleans JPEG blocks and noise but smooths fine detail.")
         f.addRow("Model", self.model)
         f.addRow("Denoise", self.denoise)
+        self.clean = QCheckBox("Clean JPEG artifacts")
+        self.clean.setToolTip("Removes compression specks and colour blocks before the AI so it doesn't sharpen them.\n"
+                              "Turned on by itself for heavily compressed JPEGs; costs a little fine texture.")
+        f.addRow("", self.clean)
         v.addWidget(g)
 
         g = QGroupBox("Output")
@@ -265,6 +269,7 @@ class Editor(QWidget):
         # Wiring: AI settings need a new upscale; everything else only re-renders.
         self.model.currentIndexChanged.connect(self._ai_changed)
         self.denoise.released.connect(self._ai_changed)
+        self.clean.toggled.connect(self._ai_changed)
         self.denoise.s.valueChanged.connect(lambda: None if self.denoise.s.isSliderDown() else self._ai_changed())
         self.size.currentIndexChanged.connect(self._size_changed)
         for w in (self.cw, self.ch):
@@ -293,13 +298,14 @@ class Editor(QWidget):
                              zoom=self.zoom.value(), **{k: s.value() for k, s in self.adj.items()})
         self.zoom.setEnabled(self.p.mode == "cover")
         self.denoise.setEnabled(self.model_id() == "photo")
+        self.clean.setEnabled(self.model_id() != "off")
         self.canvas.can_reframe = self.p.mode == "cover"
 
     def model_id(self) -> str:
         return self.model.currentData()
 
     def ai_key(self) -> tuple:
-        return (self.model_id(), round(self.denoise.value(), 1))
+        return (self.model_id(), round(self.denoise.value(), 1), self.clean.isChecked())
 
     def _changed(self, *_):
         self._read_controls()
@@ -423,9 +429,10 @@ class Editor(QWidget):
         else:
             self.p = self.p.copy(focus=(0.5, 0.5), rotate=0, flip_h=False, flip_v=False, crop=FULL)
             # Per image, not remembered: a leftover "Anime" pick wrecks the next photo.
-            with QSignalBlocker(self.model), QSignalBlocker(self.denoise.s):
+            with QSignalBlocker(self.model), QSignalBlocker(self.denoise.s), QSignalBlocker(self.clean):
                 self.model.setCurrentIndex(self.model.findData("photo"))
                 self.denoise.set(sources.start_denoise(quality))
+                self.clean.setChecked(sources.start_clean(quality))
         self.canvas.after = None
         self._changed()
         self.canvas.fit_view()
@@ -435,7 +442,7 @@ class Editor(QWidget):
         prm = asdict(self.p)
         prm.pop("extra", None)
         return {"name": self.name, "params": prm, "model": self.model_id(),
-                "denoise": self.denoise.value(), "fmt": self.format()}
+                "denoise": self.denoise.value(), "clean": self.clean.isChecked(), "fmt": self.format()}
 
     def _apply_record(self, rec: dict):
         known = {f.name for f in fields(pl.Params)} - {"extra"}
@@ -445,7 +452,7 @@ class Editor(QWidget):
                 prm[k] = tuple(prm[k])
         self.p = pl.Params(**prm)
         # Set controls silently, then one _changed() reads them back into self.p.
-        ws = [self.size, self.cw, self.ch, self.cover, self.fit, self.model, self.fmt, self.denoise.s, self.zoom.s,
+        ws = [self.size, self.cw, self.ch, self.cover, self.fit, self.model, self.fmt, self.denoise.s, self.clean, self.zoom.s,
               *(s.s for s in self.adj.values())]
         blockers = [QSignalBlocker(w) for w in ws]
         i = self.model.findData(rec.get("model"))
@@ -455,6 +462,8 @@ class Editor(QWidget):
         if i >= 0:
             self.fmt.setCurrentIndex(i)
         self.denoise.set(float(rec.get("denoise", 0.5)))
+        # The library keeps a PNG original, so the JPEG quality is gone: the record remembers it.
+        self.clean.setChecked(bool(rec.get("clean", False)))
         i = self.size.findData(f"{self.p.width}x{self.p.height}")
         if i < 0:
             i = self.size.findData("custom")
@@ -480,13 +489,14 @@ class Editor(QWidget):
         if key in self.ai_cache or self._ai_running == key:
             return
         self._ai_running = key
-        src, mid, den = self.src, key[0], key[1]
+        src, (mid, den, clean) = self.src, key
         self.canvas.busy = "Upscaling…"
         self.canvas.update()
         t0 = time.perf_counter()
 
         def job(progress):
-            return self.up.upscale(pl.ai_input(src), mid, den, progress=progress)
+            img = pl.ai_input(src)
+            return self.up.upscale(pl.preclean(img) if clean else img, mid, den, progress=progress)
 
         def done(out):
             if src is not self.src:
