@@ -12,7 +12,7 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QFormLayout, 
                                QLabel, QPushButton, QRadioButton, QScrollArea, QSlider, QSpinBox, QToolButton,
                                QSplitter, QVBoxLayout, QWidget)
 
-from .. import engine, models, pipeline as pl
+from .. import engine, models, pipeline as pl, sources
 from ..wallpaper import Display
 from . import workers
 from .canvas import Canvas, to_qimage
@@ -146,7 +146,9 @@ class Editor(QWidget):
         self.model = QComboBox()
         for mid, m in models.MODELS.items():
             self.model.addItem(m.label, mid)
+            self.model.setItemData(self.model.count() - 1, m.tip, Qt.ItemDataRole.ToolTipRole)
         self.model.addItem("Off (plain resize)", "off")
+        self.model.setItemData(self.model.count() - 1, "No AI: a plain Lanczos resize.", Qt.ItemDataRole.ToolTipRole)
         self.denoise = Slider(0, 1, 0.5, 0.1, "{:.0%}")
         self.denoise.setToolTip("Low keeps texture and grain. High cleans JPEG blocks and noise but smooths fine detail.")
         f.addRow("Model", self.model)
@@ -409,8 +411,9 @@ class Editor(QWidget):
         self._schedule()
 
     # ---------------------------------------------------------------- image + AI
-    def load_image(self, arr: np.ndarray, name: str, record: dict | None = None):
-        """record: an edit saved with a library image (see edit_record) to restore on its original."""
+    def load_image(self, arr: np.ndarray, name: str, record: dict | None = None, quality: int | None = None):
+        """record: an edit saved with a library image (see edit_record) to restore on its original.
+        quality: estimated JPEG quality; a new image starts on the photo model with denoise to match."""
         self._crop_close()
         self.src, self.name = arr, name
         self.ai_cache.clear()
@@ -419,6 +422,10 @@ class Editor(QWidget):
             self._apply_record(record)
         else:
             self.p = self.p.copy(focus=(0.5, 0.5), rotate=0, flip_h=False, flip_v=False, crop=FULL)
+            # Per image, not remembered: a leftover "Anime" pick wrecks the next photo.
+            with QSignalBlocker(self.model), QSignalBlocker(self.denoise.s):
+                self.model.setCurrentIndex(self.model.findData("photo"))
+                self.denoise.set(sources.start_denoise(quality))
         self.canvas.after = None
         self._changed()
         self.canvas.fit_view()
@@ -621,14 +628,13 @@ class Editor(QWidget):
     # ---------------------------------------------------------------- settings
     def _restore(self):
         s = self.settings
-        for combo, key in ((self.model, "model"), (self.size, "size"), (self.fmt, "fmt")):
+        for combo, key in ((self.size, "size"), (self.fmt, "fmt")):
             i = combo.findText(s.value(key, "")) if s.value(key) else -1
             if i >= 0:
                 combo.setCurrentIndex(i)
         if self.size.currentIndex() < 0 or not s.value("size"):
             # Default: the biggest connected screen, else 4K.
             self.size.setCurrentIndex(0 if self.displays else self.size.findData("3840x2160"))
-        self.denoise.set(float(s.value("denoise", 0.5)))
         self.cw.setValue(int(s.value("cw", 3840)))
         self.ch.setValue(int(s.value("ch", 2160)))
         (self.fit if s.value("mode") == "fit" else self.cover).setChecked(True)
@@ -637,10 +643,8 @@ class Editor(QWidget):
         if self._restoring:
             return
         s = self.settings
-        s.setValue("model", self.model.currentText())
         s.setValue("size", self.size.currentText())
         s.setValue("fmt", self.fmt.currentText())
-        s.setValue("denoise", self.denoise.value())
         s.setValue("cw", self.cw.value())
         s.setValue("ch", self.ch.value())
         s.setValue("mode", self.p.mode)

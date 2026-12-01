@@ -8,10 +8,12 @@ Desktop app for macOS and Windows: AI upscale, frame it to your screen, adjust, 
 ## Features
 
 - **AI upscale 4×** with Real-ESRGAN, running on the GPU (CoreML on Mac, DirectML on Windows, CPU fallback).
-  - *Photo / general* (`realesr-general-x4v3`): photos and mixed images; cleans JPEG blocks.
-  - *Illustration / anime* (`realesr-animevideov3`): flat-colour art and drawings.
+  - *Photo / general* (`realesr-general-x4v3`): photos, paintings and most images; cleans JPEG blocks.
+    Every newly opened image starts on this model.
+  - *Anime / line art* (`realesr-animevideov3`): only drawings with clean ink lines; it draws dark outlines on every edge.
   - **Denoise slider** (photo model): blends the normal and "weak denoise" weights (the official DNI method).
-    Low keeps grain and texture, high removes noise and blocks.
+    Low keeps grain and texture, high removes noise and blocks. It starts at a value that matches the
+    image's JPEG compression (estimated from its quantization tables): 100% for heavily compressed files.
 - **Fit to screen**: your connected displays (detected in physical pixels), 4K, 5K, 1440p, 1080p, ultrawide, phone, or custom.
   - *Fill*: crops to fill; drag the picture to reframe, Zoom slider to crop tighter.
   - *Fit*: shows the whole image on a blurred, darkened fill.

@@ -96,7 +96,7 @@ class MainWindow(QMainWindow):
             self.open_path(Path(f))
 
     def open_path(self, p: Path):
-        self._load(lambda: (sources.from_path(p), p.name))
+        self._load(lambda: (*sources.from_path(p), p.name))
 
     def edit_from_library(self, p: Path):
         """Re-open a saved wallpaper from its original with the same edit, so a new crop or
@@ -106,7 +106,7 @@ class MainWindow(QMainWindow):
             self.open_path(p)
             return
         orig, rec = hit
-        self._load(lambda: (sources.from_path(orig), rec.get("name", p.stem)), record=rec)
+        self._load(lambda: (*sources.from_path(orig), rec.get("name", p.stem)), record=rec)
 
     def from_link_dialog(self):
         url, ok = QInputDialog.getText(self, "Open image link",
@@ -117,18 +117,14 @@ class MainWindow(QMainWindow):
     def open_url(self, url: str):
         self.statusBar().showMessage("Downloading…")
 
-        def job():
-            arr, used = sources.from_url(url)
-            return arr, used
-
-        self._load(job, note_url=True)
+        self._load(lambda: sources.from_url(url), note_url=True)
 
     def paste(self):
         cb = QGuiApplication.clipboard()
         md = cb.mimeData()
         if md.hasImage():
             img = cb.image().convertToFormat(cb.image().Format.Format_RGB888)
-            self._load(lambda: (_qimage_to_np(img), "pasted"))
+            self._load(lambda: (_qimage_to_np(img), None, "pasted"))
         elif md.hasUrls() and md.urls()[0].isLocalFile():
             self.open_path(Path(md.urls()[0].toLocalFile()))
         elif md.hasText() and md.text().strip().startswith(("http://", "https://")):
@@ -137,9 +133,10 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("Clipboard has no image or image link.", 5000)
 
     def _load(self, fn, note_url=False, record=None):
+        """fn runs off the UI thread and returns (pixels, JPEG quality or None, name)."""
         def done(res):
-            arr, name = res
-            self.editor.load_image(arr, sources.stem_for(name), record)
+            arr, quality, name = res
+            self.editor.load_image(arr, sources.stem_for(name), record, quality)
             self.tabs.setCurrentWidget(self.editor)
             extra = " (Pinterest original)" if note_url and "/originals/" in name else ""
             self.statusBar().showMessage(f"Loaded {arr.shape[1]}×{arr.shape[0]}{extra}", 6000)
@@ -162,7 +159,7 @@ class MainWindow(QMainWindow):
                 self.open_url(u.toString())
         elif md.hasImage():
             img = md.imageData().convertToFormat(md.imageData().Format.Format_RGB888)
-            self._load(lambda: (_qimage_to_np(img), "dropped"))
+            self._load(lambda: (_qimage_to_np(img), None, "dropped"))
         elif md.hasText() and md.text().startswith("http"):
             self.open_url(md.text().strip())
 

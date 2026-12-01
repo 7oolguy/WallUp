@@ -17,14 +17,39 @@ _UA = "Mozilla/5.0 (Macintosh) WallUp/0.1"
 _PIN = re.compile(r"^(https?://i\.pinimg\.com/)[^/]+(/.+)$")
 
 
-def from_path(p: str | Path) -> np.ndarray:
+# libjpeg's quality-50 luminance table; files scale it by quality, so comparing against it
+# recovers roughly the quality the file was saved with.
+_STD_LUMA_SUM = sum((16, 11, 10, 16, 24, 40, 51, 61, 12, 12, 14, 19, 26, 58, 60, 55,
+                     14, 13, 16, 24, 40, 57, 69, 56, 14, 17, 22, 29, 51, 87, 80, 62,
+                     18, 22, 37, 56, 68, 109, 103, 77, 24, 35, 55, 64, 81, 104, 113, 92,
+                     49, 64, 78, 87, 103, 121, 120, 101, 72, 92, 95, 98, 112, 100, 103, 99))
+
+
+def from_path(p: str | Path) -> tuple[np.ndarray, int | None]:
+    """(RGB pixels, estimated JPEG quality or None)."""
     with Image.open(p) as im:
-        return to_rgb(im)
+        return to_rgb(im), jpeg_quality(im)
 
 
-def from_bytes(data: bytes) -> np.ndarray:
+def from_bytes(data: bytes) -> tuple[np.ndarray, int | None]:
     with Image.open(io.BytesIO(data)) as im:
-        return to_rgb(im)
+        return to_rgb(im), jpeg_quality(im)
+
+
+def jpeg_quality(im: Image.Image) -> int | None:
+    """Estimated save quality (1-100) of a JPEG from its luminance table; None if not a JPEG."""
+    q = getattr(im, "quantization", None)
+    if im.format != "JPEG" or not q or len(q.get(0, ())) != 64:
+        return None
+    scale = sum(q[0]) * 100 / _STD_LUMA_SUM  # inverse of libjpeg's quality -> scale mapping
+    return max(1, min(100, round(5000 / scale if scale > 100 else (200 - scale) / 2)))
+
+
+def start_denoise(quality: int | None) -> float:
+    """Denoise to start a new image at: heavy JPEG damage needs the full clean-up."""
+    if quality is None:
+        return 0.5
+    return 1.0 if quality < 60 else 0.75 if quality < 80 else 0.5
 
 
 def to_rgb(im: Image.Image) -> np.ndarray:
@@ -41,8 +66,8 @@ def candidates(url: str) -> list[str]:
     return [f"{m.group(1)}originals{m.group(2)}", url] if m and "/originals/" not in url else [url]
 
 
-def from_url(url: str) -> tuple[np.ndarray, str]:
-    """Returns (image, url actually used). Tries the Pinterest original first."""
+def from_url(url: str) -> tuple[np.ndarray, int | None, str]:
+    """Returns (image, JPEG quality or None, url actually used). Tries the Pinterest original first."""
     last = None
     for u in candidates(url):
         try:
@@ -53,7 +78,7 @@ def from_url(url: str) -> tuple[np.ndarray, str]:
                 data = r.read(MAX_DOWNLOAD + 1)
             if len(data) > MAX_DOWNLOAD:
                 raise ValueError("Image is larger than 60 MB.")
-            return from_bytes(data), u
+            return *from_bytes(data), u
         except Exception as e:  # noqa: BLE001 - fall through to the next candidate
             last = e
     raise RuntimeError(f"Could not load image: {last}")

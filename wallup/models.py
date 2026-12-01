@@ -42,6 +42,7 @@ class Model:
     # Optional "weak denoise" twin: the denoise slider interpolates between the two
     # weight sets, the same DNI trick the official Real-ESRGAN inference script uses.
     weak: Weights | None = None
+    tip: str = ""  # shown on hover in the model picker
 
 
 GENERAL = Weights("realesr-general-x4v3.pth", "8dc7edb9ac80ccdc30c3a5dca6616509367f05fbc184ad95b731f05bece96292")
@@ -49,8 +50,12 @@ GENERAL_WDN = Weights("realesr-general-wdn-x4v3.pth", "1641f8c4464b9f097c9fdda55
 ANIME = Weights("realesr-animevideov3.pth", "b8a8376811077954d82ca3fcf476f1ac3da3e8a68a4f4d71363008000a18b75d")
 
 MODELS: dict[str, Model] = {
-    "photo": Model("photo", "Photo / general", GENERAL, weak=GENERAL_WDN),
-    "art": Model("art", "Illustration / anime", ANIME),
+    "photo": Model("photo", "Photo / general", GENERAL, weak=GENERAL_WDN,
+                   tip="Best for photos and most images, including blurry or heavily compressed ones."),
+    # Trained on anime frames: it redraws every edge as a dark ink line, which ruins photos
+    # and soft paintings, so the label and tooltip say so.
+    "art": Model("art", "Anime / line art", ANIME,
+                 tip="Only for drawings with clean ink lines. It adds dark outlines to every edge."),
 }
 
 
