@@ -1,0 +1,45 @@
+name: Bug report
+description: Something is broken or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a 736×1308 image
+        2. Size: 4K, Mode: Fill
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options: [macOS (Apple Silicon), macOS (Intel), Windows, Linux]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: WallUp version
+      description: Shown in the window title.
+      placeholder: "0.1.0"
+  - type: input
+    id: screens
+    attributes:
+      label: Displays
+      placeholder: "MacBook 3456×2234 + Dell 1920×1080"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error message or log
+      description: If you ran from a terminal, paste the traceback.
+      render: text

@@ -1,0 +1,36 @@
+[project]
+name = "wallup"
+version = "0.1.0"
+description = "AI upscaling and a small editor for sharp desktop wallpapers"
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.10,<3.15"  # onnxruntime has no 3.15 wheels yet
+dependencies = [
+    "PySide6>=6.7",
+    "onnxruntime>=1.18; sys_platform != 'win32'",
+    "onnxruntime-directml>=1.18; sys_platform == 'win32'",
+    "onnx>=1.16",
+    "numpy>=1.26",
+    "Pillow>=10.0",
+    "send2trash>=1.8",
+    "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",
+    "comtypes>=1.4; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+build = ["pyinstaller>=6.10"]
+dev = ["pytest>=8"]
+
+[project.urls]
+Source = "https://github.com/7oolguy/WallUp"
+Issues = "https://github.com/7oolguy/WallUp/issues"
+
+[project.gui-scripts]
+wallup = "wallup.__main__:main"
+
+[build-system]
+requires = ["setuptools>=77"]  # SPDX `license` string
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["wallup", "wallup.ui"]
