@@ -22,7 +22,7 @@ jobs:
       version: ${{ steps.v.outputs.version }}
       exists: ${{ steps.v.outputs.exists }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: v
         run: |
           V=$(python3 -c "import re; print(re.search(r'__version__ = \"(.+?)\"', open('wallup/__init__.py').read())[1])")
@@ -45,7 +45,7 @@ jobs:
     env:
       ZIP: WallUp-${{ needs.version.outputs.version }}-${{ matrix.asset }}.zip
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
