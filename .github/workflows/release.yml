@@ -65,7 +65,7 @@ jobs:
       - name: Checksum
         shell: bash
         run: python -c "import hashlib, os; z = os.environ['ZIP']; open(z + '.sha256', 'w').write(hashlib.sha256(open(z, 'rb').read()).hexdigest() + '  ' + z + '\n')"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.asset }}
           path: WallUp-*.zip*
